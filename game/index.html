@@ -39,6 +39,8 @@ h1{font-size:44px;letter-spacing:.5px;color:#5b3a1e;text-align:center}
 .xmark{position:absolute;color:#e0332b;font-size:44px;font-weight:bold;transform:translate(-50%,-50%);pointer-events:none;z-index:5;text-shadow:0 0 6px #fff}
 .shake{animation:shk .35s}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#4a3423;color:#ffe9c4;padding:12px 26px;border-radius:999px;font-size:19px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.progress{height:14px;background:#e8d5b5;border:2px solid #d9b98a;border-radius:999px;overflow:hidden;margin-bottom:12px}
+.progress div{height:100%;background:linear-gradient(90deg,#1f7a72,#37b8a6);width:0;transition:width .4s}
 @media(max-width:760px){.panels{flex-direction:column}h1{font-size:32px}}
 </style></head><body><div class="wrap" id="app"></div>
 <script src="data.js"></script>
@@ -78,6 +80,7 @@ function play(i){
  <span class="pill" id="clock">⏱ 0:00</span>
  <button class="btn" id="hintbtn" onclick="hint()">🔍 Owel, hint! (<span id="hints">3</span>)</button></div>
  <div class="owelbar"><img src="assets/owel.jpg" alt="Owel"><div class="say" id="say">“${s.intro}”</div></div>
+ <div class="progress"><div id="pbar"></div></div>
  <div class="panels">
   <div class="panel" id="pa"><span class="lab">Yesterday</span><img src="assets/${i+1}a.jpg" alt="Yesterday"></div>
   <div class="panel" id="pb"><span class="lab">Today</span><img src="assets/${i+1}b.jpg" alt="Today"></div>
@@ -103,7 +106,8 @@ function clickPanel(e){
   document.querySelectorAll('.hintring').forEach(h=>h.remove());
   good();toast('✔ '+d.caption);
   say(['Sharp eyes!','You spotted it!','Hoot! Well done!','Nothing escapes you!'][cur.found.size%4]);
-  document.getElementById('count').textContent=`Found ${cur.found.size} / ${s.diffs.length}`;
+  document.getElementById('count').textContent=`Found ${cur.found.size} / ${s.diffs.length} · ${s.diffs.length-cur.found.size} remain`;
+  document.getElementById('pbar').style.width=(cur.found.size/s.diffs.length*100)+'%';
   if(cur.found.size===s.diffs.length)finish();
  }else{
   cur.mistakes++;bad();
