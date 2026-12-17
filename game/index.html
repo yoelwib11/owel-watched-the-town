@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Owel Who Watched the Town</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;background:#f7ecd7;color:#4a3423;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1280px;margin:0 auto;padding:14px}
+h1{font-size:44px;letter-spacing:.5px;color:#5b3a1e;text-align:center}
+.sub{text-align:center;font-style:italic;color:#7a5c3d;margin:6px 0 14px;font-size:18px}
+.btn{background:#1f7a72;color:#fff;border:none;border-radius:999px;padding:12px 30px;font-size:19px;box-shadow:0 3px 0 #14554f}
+.btn:hover{background:#259287}.btn.alt{background:#b4652a;box-shadow:0 3px 0 #7e451a}
+.btn:disabled{opacity:.45;cursor:default}
+.hero{display:flex;gap:24px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.hero img{width:300px;border-radius:24px;border:6px solid #8a5a33;box-shadow:0 10px 30px rgba(90,55,20,.35)}
+.card{background:#fff8ec;border:3px solid #d9b98a;border-radius:20px;padding:20px;max-width:560px;box-shadow:0 6px 20px rgba(90,55,20,.15)}
+.card p{font-size:18px;line-height:1.55;margin-bottom:12px}
+.center{text-align:center}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
+.tile{background:#fff8ec;border:3px solid #d9b98a;border-radius:16px;padding:8px;text-align:center;cursor:pointer;transition:transform .15s}
+.tile:hover{transform:translateY(-3px);border-color:#1f7a72}
+.tile img{width:100%;border-radius:10px;display:block}
+.tile .t{font-weight:bold;margin-top:6px;font-size:15px}
+.tile .s{color:#d9930d;font-size:16px;letter-spacing:2px}
+.hud{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.hud .pill{background:#fff8ec;border:2px solid #d9b98a;border-radius:999px;padding:7px 16px;font-size:17px;font-weight:bold}
+.owelbar{display:flex;gap:12px;align-items:center;background:#fff8ec;border:3px solid #d9b98a;border-radius:18px;padding:8px 16px;margin-bottom:12px}
+.owelbar img{width:64px;height:64px;object-fit:cover;border-radius:50%;border:3px solid #8a5a33}
+.owelbar .say{font-size:18px;font-style:italic;flex:1}
+.panels{display:flex;gap:16px}
+.panel{flex:1;position:relative;border:7px solid #8a5a33;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(90,55,20,.3);background:#000}
+.panel img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+.panel .lab{position:absolute;top:8px;left:8px;background:rgba(74,52,35,.85);color:#ffe9c4;padding:3px 12px;border-radius:999px;font-size:14px;z-index:3}
+.ring{position:absolute;border:4px solid #ffd23e;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:4;box-shadow:0 0 0 3px rgba(180,60,30,.85),inset 0 0 0 3px rgba(180,60,30,.5);animation:pop .35s}
+@keyframes pop{0%{scale:1.8;opacity:0}100%{scale:1;opacity:1}}
+.hintring{position:absolute;border:4px dashed #19c2b2;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:4;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.xmark{position:absolute;color:#e0332b;font-size:44px;font-weight:bold;transform:translate(-50%,-50%);pointer-events:none;z-index:5;text-shadow:0 0 6px #fff}
+.shake{animation:shk .35s}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#4a3423;color:#ffe9c4;padding:12px 26px;border-radius:999px;font-size:19px;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+@media(max-width:760px){.panels{flex-direction:column}h1{font-size:32px}}
+</style></head><body><div class="wrap" id="app"></div>
+<script src="data.js"></script>
+<script>
+const app=document.getElementById('app');
+const store=JSON.parse(localStorage.getItem('owel')||'{}');
+store.stars=store.stars||{};store.done=store.done||{};
+let AC=null;function beep(f,d=.15,t='sine',g=.12){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=t;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const good=()=>{beep(880,.15);setTimeout(()=>beep(1318,.22),110)};
+const bad=()=>beep(180,.25,'sawtooth',.07);
+const totalStars=()=>Object.values(store.stars).reduce((a,b)=>a+b,0);
+const doneCount=()=>Object.keys(store.done).length;
+function save(){localStorage.setItem('owel',JSON.stringify(store))}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+function title(){
+ app.innerHTML=`<h1>🦉 The Owel Who Watched the Town</h1>
+ <div class="sub">30 scenes of human life · 225 differences — help Owel spot what changed</div>
+ <div class="hero"><img src="assets/owel.jpg" alt="Owel the owl with a magnifying glass">
+ <div class="card"><p>Every morning, <b>Owel</b> the little owl flies over the town with his magnifying glass, watching people live their day — the doctor, the thief, the baker, the bus driver…</p>
+ <p>But something always changes between <b>Yesterday</b> and <b>Today</b>. Find every difference in all <b>30 scenes</b>: 5 in the first scenes, rising to 10. Wrong clicks cost 5 seconds. Owel will lend you a hint when you are stuck.</p>
+ <p class="center"><b>${doneCount()} / 30 scenes solved · ★ ${totalStars()} / 90</b></p>
+ <p class="center"><button class="btn" onclick="map()">Open the Town Map</button></p></div></div>`;
+}
+function map(){
+ app.innerHTML=`<h1>The Town Owel Watches</h1><div class="sub">${doneCount()} / 30 scenes solved · ★ ${totalStars()} / 90 · differences rise from 5 to 10</div>
+ <div class="center"><button class="btn alt" onclick="title()">← Back</button></div><div class="map">`+
+ SCENES.map((s,i)=>`<div class="tile" onclick="play(${i})"><img src="assets/${i+1}a.jpg" alt="${s.title}"><div class="t">${i+1}. ${s.title}</div><div class="s">${'★'.repeat(store.stars[i+1]||0)}${'☆'.repeat(3-(store.stars[i+1]||0))}</div><div>${s.diffs.length} differences</div></div>`).join('')+`</div>`;
+}
+let cur=null;
+function play(i){
+ const s=SCENES[i];
+ cur={i,found:new Set(),hints:3,mistakes:0,time:0,t0:Date.now(),timer:null,over:false};
+ app.innerHTML=`<div class="hud"><button class="btn alt" onclick="stopTimer();map()">← Map</button>
+ <span class="pill">Scene ${i+1}: ${s.title}</span>
+ <span class="pill" id="count">Found 0 / ${s.diffs.length}</span>
+ <span class="pill" id="clock">⏱ 0:00</span>
+ <button class="btn" id="hintbtn" onclick="hint()">🔍 Owel, hint! (<span id="hints">3</span>)</button></div>
+ <div class="owelbar"><img src="assets/owel.jpg" alt="Owel"><div class="say" id="say">“${s.intro}”</div></div>
+ <div class="panels">
+  <div class="panel" id="pa"><span class="lab">Yesterday</span><img src="assets/${i+1}a.jpg" alt="Yesterday"></div>
+  <div class="panel" id="pb"><span class="lab">Today</span><img src="assets/${i+1}b.jpg" alt="Today"></div>
+ </div>`;
+ ['pa','pb'].forEach(id=>document.getElementById(id).addEventListener('click',clickPanel));
+ cur.timer=setInterval(()=>{cur.time=Math.floor((Date.now()-cur.t0)/1000)+cur.mistakes*5;
+  const c=document.getElementById('clock');if(c)c.textContent='⏱ '+Math.floor(cur.time/60)+':'+String(cur.time%60).padStart(2,'0')},250);
+}
+function stopTimer(){if(cur&&cur.timer)clearInterval(cur.timer)}
+function say(t){const e=document.getElementById('say');if(e)e.textContent='“'+t+'”'}
+function ring(panel,d,cls='ring'){const r=document.createElement('div');r.className=cls;
+ const w=panel.clientWidth;r.style.width=r.style.height=Math.max(44,d.r*2*w)+'px';
+ r.style.left=(d.x*100)+'%';r.style.top=(d.y*100)+'%';panel.appendChild(r);return r}
+function clickPanel(e){
+ if(!cur||cur.over)return;
+ const panel=e.currentTarget,rect=panel.getBoundingClientRect();
+ const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+ const s=SCENES[cur.i];let best=-1,bd=1e9;
+ s.diffs.forEach((d,j)=>{if(cur.found.has(j))return;const dist=Math.hypot(d.x-x,(d.y-y)*0.75);if(dist<bd){bd=dist;best=j}});
+ if(best>=0&&bd<Math.max(.055,s.diffs[best].r*1.15)){
+  cur.found.add(best);const d=s.diffs[best];
+  ring(document.getElementById('pa'),d);ring(document.getElementById('pb'),d);
+  document.querySelectorAll('.hintring').forEach(h=>h.remove());
+  good();toast('✔ '+d.caption);
+  say(['Sharp eyes!','You spotted it!','Hoot! Well done!','Nothing escapes you!'][cur.found.size%4]);
+  document.getElementById('count').textContent=`Found ${cur.found.size} / ${s.diffs.length}`;
+  if(cur.found.size===s.diffs.length)finish();
+ }else{
+  cur.mistakes++;bad();
+  const xm=document.createElement('div');xm.className='xmark';xm.textContent='✕';
+  xm.style.left=(x*100)+'%';xm.style.top=(y*100)+'%';panel.appendChild(xm);
+  setTimeout(()=>xm.remove(),700);
+  panel.classList.remove('shake');void panel.offsetWidth;panel.classList.add('shake');
+  say('Hmm, that one is the same. −5 seconds!');
+ }
+}
+function hint(){
+ if(!cur||cur.over||cur.hints<=0)return;
+ const s=SCENES[cur.i];const left=s.diffs.map((d,j)=>j).filter(j=>!cur.found.has(j));
+ if(!left.length)return;
+ cur.hints--;document.getElementById('hints').textContent=cur.hints;
+ const d=s.diffs[left[0]];
+ ring(document.getElementById('pa'),d,'hintring');ring(document.getElementById('pb'),d,'hintring');
+ say('Look closely where my magnifier glows…');beep(660,.2);
+}
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h')hint()});
+function finish(){
+ cur.over=true;stopTimer();
+ const s=SCENES[cur.i];
+ const stars=cur.mistakes===0&&cur.hints===3?3:(cur.mistakes<=3?2:1);
+ store.done[cur.i+1]=true;store.stars[cur.i+1]=Math.max(store.stars[cur.i+1]||0,stars);save();
+ [523,659,784,1046].forEach((f,k)=>setTimeout(()=>beep(f,.25),k*140));
+ const last=cur.i===29;
+ setTimeout(()=>{app.innerHTML=`<h1>${last?'🏆 The Whole Town, Watched!':'Scene Complete!'}</h1>
+ <div class="sub">${s.title} — all ${s.diffs.length} differences found</div>
+ <div class="hero"><img src="assets/owel.jpg" alt="Owel celebrates">
+ <div class="card center"><p style="font-size:44px;color:#d9930d">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</p>
+ <p>Time <b>${Math.floor(cur.time/60)}:${String(cur.time%60).padStart(2,'0')}</b> · Mistakes <b>${cur.mistakes}</b> · Hints left <b>${cur.hints}</b></p>
+ <p>“${last?'Every corner of town, spotted. You are a true watcher!':'Splendid watching! The town changes again tomorrow…'}”</p>
+ <p><b>${doneCount()} / 30 scenes · ★ ${totalStars()} / 90</b></p>
+ <p>${last?'':`<button class="btn" onclick="play(${cur.i+1})">Next Scene →</button> `}
+ <button class="btn alt" onclick="map()">Town Map</button></p></div></div>`},900);
+}
+title();
+</script></body></html>
